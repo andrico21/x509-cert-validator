@@ -49,13 +49,13 @@ jobs:
           # 2026.2 (module tag v0.8.1) added Go 1.27 support, so the temporary
           # dev-commit pin for Go 1.27 export-data version 4 is gone. Keep the
           # exact tag rather than @latest so CI is reproducible.
-          go install honnef.co/go/tools/cmd/staticcheck@2026.2.1
+          go install honnef.co/go/tools/cmd/staticcheck@2026.2.2
           staticcheck ./...
 
       - name: gosec
         run: |
           curl -sSfL https://raw.githubusercontent.com/securego/gosec/master/install.sh \
-            | sh -s -- -b "$(go env GOPATH)/bin" v2.29.0
+            | sh -s -- -b "$(go env GOPATH)/bin" v2.31.0
           "$(go env GOPATH)/bin/gosec" -quiet ./...
 
   build:
