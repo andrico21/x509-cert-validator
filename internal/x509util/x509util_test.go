@@ -3,6 +3,7 @@ package x509util
 import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
+	"crypto/mldsa"
 	"crypto/rand"
 	"crypto/x509"
 	"crypto/x509/pkix"
@@ -96,6 +97,30 @@ func TestIsSelfSignedNonCALeaf(t *testing.T) {
 	}
 	if !IsSelfSigned(cert) {
 		t.Error("self-signed non-CA cert: want true (Fix 5 regression)")
+	}
+}
+
+func TestPublicKeySummaryMLDSA(t *testing.T) {
+	cases := []struct {
+		params mldsa.Parameters
+		want   string
+	}{
+		{mldsa.MLDSA44(), "ML-DSA-44"},
+		{mldsa.MLDSA65(), "ML-DSA-65"},
+		{mldsa.MLDSA87(), "ML-DSA-87"},
+	}
+	for _, tc := range cases {
+		key, err := mldsa.GenerateKey(tc.params)
+		if err != nil {
+			t.Fatalf("genkey %s: %v", tc.want, err)
+		}
+		if got := PublicKeySummary(key.PublicKey()); got != tc.want {
+			t.Errorf("PublicKeySummary(%s) = %q, want %q", tc.want, got, tc.want)
+		}
+	}
+	var nilKey *mldsa.PublicKey
+	if got := PublicKeySummary(nilKey); got != "ML-DSA-?" {
+		t.Errorf("PublicKeySummary(nil) = %q, want ML-DSA-?", got)
 	}
 }
 

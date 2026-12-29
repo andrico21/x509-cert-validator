@@ -1,6 +1,7 @@
 package certinfo
 
 import (
+	"crypto/mldsa"
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/x509"
@@ -110,6 +111,42 @@ func TestFromCert_LeafRoleAndExtKeyUsage(t *testing.T) {
 	}
 	if len(info.ExtKeyUsage) != 1 || info.ExtKeyUsage[0] != "serverAuth" {
 		t.Errorf("ExtKeyUsage = %v, want [serverAuth]", info.ExtKeyUsage)
+	}
+}
+
+func TestFromCert_MLDSA(t *testing.T) {
+	cases := []struct {
+		params   mldsa.Parameters
+		wantBits int
+	}{
+		{mldsa.MLDSA44(), 10496},
+		{mldsa.MLDSA65(), 15616},
+		{mldsa.MLDSA87(), 20736},
+	}
+	for _, tc := range cases {
+		key, err := mldsa.GenerateKey(tc.params)
+		if err != nil {
+			t.Fatalf("genkey %s: %v", tc.params, err)
+		}
+		now := time.Now()
+		tmpl := baseTemplate("ml-dsa.example", 7, now.Add(-time.Hour), now.Add(24*time.Hour))
+		tmpl.IsCA = true
+		tmpl.BasicConstraintsValid = true
+		der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, key.PublicKey(), key)
+		if err != nil {
+			t.Fatalf("create cert %s: %v", tc.params, err)
+		}
+		cert, err := x509.ParseCertificate(der)
+		if err != nil {
+			t.Fatalf("parse cert %s: %v", tc.params, err)
+		}
+		info := FromCert(cert, 0, now, 30)
+		if info.PublicKeyAlgorithm != "ML-DSA" {
+			t.Errorf("%s: PublicKeyAlgorithm = %q, want ML-DSA", tc.params, info.PublicKeyAlgorithm)
+		}
+		if info.PublicKeyBits != tc.wantBits {
+			t.Errorf("%s: PublicKeyBits = %d, want %d", tc.params, info.PublicKeyBits, tc.wantBits)
+		}
 	}
 }
 

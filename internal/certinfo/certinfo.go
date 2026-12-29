@@ -18,6 +18,7 @@ package certinfo
 import (
 	"crypto/ecdsa"
 	"crypto/ed25519"
+	"crypto/mldsa"
 	"crypto/rsa"
 	"crypto/sha1" // #nosec G505 -- SHA-1 fingerprint is a standard diagnostic identifier (parity with openssl), not used for cryptographic security.
 	"crypto/sha256"
@@ -151,6 +152,11 @@ func pubKeyBits(c *x509.Certificate) int {
 		return pub.Curve.Params().BitSize
 	case ed25519.PublicKey:
 		return 256
+	case *mldsa.PublicKey:
+		if pub == nil {
+			return 0
+		}
+		return pub.Parameters().PublicKeySize() * 8
 	}
 	return 0
 }

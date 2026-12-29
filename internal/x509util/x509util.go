@@ -9,6 +9,7 @@ import (
 	"crypto/dsa" // intentionally retained for diagnostic-only DSA key-type reporting on legacy certs; SA1019 suppressed via staticcheck.conf.
 	"crypto/ecdsa"
 	"crypto/ed25519"
+	"crypto/mldsa"
 	"crypto/rsa"
 	"crypto/x509"
 	"encoding/hex"
@@ -148,6 +149,11 @@ func PublicKeySummary(pub any) string {
 		return "ECDSA-?"
 	case ed25519.PublicKey:
 		return "Ed25519-256"
+	case *mldsa.PublicKey:
+		if k == nil {
+			return "ML-DSA-?"
+		}
+		return k.Parameters().String()
 	case *dsa.PublicKey:
 		if k == nil || k.P == nil {
 			return "DSA-?"
